@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - LLM Observability Platform</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="desktop-viewport">
+    <!-- Floating Far-Left Dark Icon Bar -->
+    <div class="dark-icon-bar">
+      <div class="icon-nav-group">
+        <div class="brand-asterisk" title="LLM Observability Platform">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M4.93 19.07l14.14-14.14"/>
+          </svg>
+        </div>
+        <div class="nav-icon-btn active" title="Dashboard" onclick="scrollToSection('dash-header')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          </svg>
+        </div>
+        <div class="nav-icon-btn" title="Model Metrics" onclick="scrollToSection('models-panel')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/><path d="M2 12h20"/>
+          </svg>
+        </div>
+        <div class="nav-icon-btn" title="Request Logs" onclick="scrollToSection('logs-panel')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main App Window Frame -->
+    <div class="app-window">
+      <!-- Inner Secondary Sidebar -->
+      <div class="inner-sidebar">
+        <div class="window-dots">
+          <span class="dot dot-red"></span>
+          <span class="dot dot-yellow"></span>
+          <span class="dot dot-green"></span>
+        </div>
+
+        <!-- User Profile Badge -->
+        <div class="user-profile-badge">
+          <div class="avatar">AN</div>
+          <div class="user-info">
+            <h4>Aryan Nirmal</h4>
+            <p>aryannirmal1109@gmail.com</p>
+          </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <div>
+          <div class="menu-section-label">Observability</div>
+          <div class="menu-list">
+            <div class="menu-item active" onclick="scrollToSection('dash-header')">
+              <span>Dashboard</span>
+              <span class="item-badge" id="menu-badge-total">0</span>
+            </div>
+            <div class="menu-item" onclick="scrollToSection('models-panel')">
+              <span>Model Metrics</span>
+            </div>
+            <div class="menu-item" onclick="scrollToSection('logs-panel')">
+              <span>Request Logs</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Documents / Filter Section -->
+        <div>
+          <div class="menu-section-label">Search Logs</div>
+          <div class="search-box-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="text" placeholder="Filter prompts..." id="doc-search-input" oninput="renderLogs()" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Dashboard Content Area -->
+      <div class="main-content">
+        <!-- Dashboard Header -->
+        <div class="dashboard-header" id="dash-header">
+          <div>
+            <h2>Dashboard</h2>
+            <p>LLM Endpoints Telemetry, Cost Breakdown & p50/p95 Percentiles</p>
+          </div>
+          <div style="display: flex; gap: 0.75rem;">
+            <button class="matte-btn" onclick="triggerBatchSim()">+ Simulate Batch</button>
+            <button class="matte-btn matte-btn-dark" onclick="sendSingleCall()">+ New LLM Call</button>
+          </div>
+        </div>
+
+        <!-- Neumorphic Metric Cards Row -->
+        <div class="cards-row">
+          <!-- Executions Card -->
+          <div class="matte-card">
+            <div>
+              <div class="matte-card-title">Executions</div>
+              <div class="value-trend-group">
+                <div class="matte-card-value" id="val-executions">0</div>
+                <div class="trend-badge">↑ 204%</div>
+              </div>
+            </div>
+            <div class="card-action-link" onclick="scrollToSection('logs-panel')">See Report →</div>
+          </div>
+
+          <!-- Total Spend Card -->
+          <div class="matte-card">
+            <div>
+              <div class="matte-card-title">Total Spend (USD)</div>
+              <div class="value-trend-group">
+                <div class="matte-card-value" id="val-spend" style="font-size: 1.8rem;">$0.0000</div>
+                <div class="trend-badge" style="background: var(--accent-blue-bg); color: var(--accent-blue-text);">Active</div>
+              </div>
+            </div>
+            <div class="card-action-link" onclick="scrollToSection('models-panel')">Breakdown →</div>
+          </div>
+
+          <!-- p50 Latency Card -->
+          <div class="matte-card">
+            <div>
+              <div class="matte-card-title">p50 Latency (Median)</div>
+              <div class="value-trend-group">
+                <div class="matte-card-value" id="val-p50" style="font-size: 1.8rem;">0 ms</div>
+              </div>
+            </div>
+            <div class="card-action-link">Target &lt; 200ms →</div>
+          </div>
+
+          <!-- p95 Latency Card -->
+          <div class="matte-card">
+            <div>
+              <div class="matte-card-title">p95 Latency</div>
+              <div class="value-trend-group">
+                <div class="matte-card-value" id="val-p95" style="font-size: 1.8rem;">0 ms</div>
+                <div class="trend-badge" style="background: var(--accent-purple-bg); color: var(--accent-purple-text);">Spike Test</div>
+              </div>
+            </div>
+            <div class="card-action-link">Benchmark →</div>
+          </div>
+        </div>
+
+        <!-- Model Breakdown Section -->
+        <div class="panel-box" id="models-panel">
+          <div class="tab-nav-bar">
+            <div class="tab-btn active">Model Endpoints Cost & Latency Breakdown</div>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Model Endpoint</th>
+                  <th>Executions</th>
+                  <th>Total Cost (USD)</th>
+                  <th>Total Tokens</th>
+                  <th>p50 Latency</th>
+                  <th>p95 Latency</th>
+                </tr>
+              </thead>
+              <tbody id="models-tbody">
+                <tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Loading telemetry data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Request Log Inspector Panel -->
+        <div class="panel-box" id="logs-panel">
+          <div class="tab-nav-bar" style="justify-content: space-between;">
+            <div class="tab-btn active">Real-Time Request Log Inspector</div>
+            <div class="search-box-pill" style="width: 260px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+              <input type="text" id="log-search" placeholder="Search prompt, model, ID..." oninput="renderLogs()" />
+            </div>
+          </div>
+
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Log ID</th>
+                  <th>Endpoint</th>
+                  <th>Model</th>
+                  <th>Prompt Snippet</th>
+                  <th>Tokens</th>
+                  <th>Latency</th>
+                  <th>Cost (USD)</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="logs-tbody">
+                <tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 2rem;">No request logs recorded</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let rawLogs = [];
+
+    async function fetchData() {
+      try {
+        const [resSum, resMod, resLogs] = await Promise.all([
+          fetch("/api/analytics/summary").then(r => r.json()),
+          fetch("/api/analytics/models").then(r => r.json()),
+          fetch("/api/logs?limit=50").then(r => r.json())
+        ]);
+
+        document.getElementById("val-executions").innerText = resSum.total_requests || 0;
+        document.getElementById("menu-badge-total").innerText = resSum.total_requests || 0;
+        document.getElementById("val-spend").innerText = `$${(resSum.total_spend_usd || 0).toFixed(4)}`;
+        document.getElementById("val-p50").innerText = `${resSum.p50_latency_ms || 0} ms`;
+        document.getElementById("val-p95").innerText = `${resSum.p95_latency_ms || 0} ms`;
+
+        const mBody = document.getElementById("models-tbody");
+        if (resMod.length === 0) {
+          mBody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">No model executions tracked</td></tr>`;
+        } else {
+          mBody.innerHTML = resMod.map(m => `
+            <tr>
+              <td><code>${m.model}</code></td>
+              <td><strong>${m.requests}</strong></td>
+              <td><span style="color: var(--text-main); font-weight: 600;">$${m.total_cost_usd.toFixed(4)}</span></td>
+              <td>${m.total_tokens.toLocaleString()}</td>
+              <td><span style="color: var(--accent-blue-text); font-weight: 500;">${m.p50_latency_ms}ms</span></td>
+              <td><span style="color: var(--accent-purple-text); font-weight: 600;">${m.p95_latency_ms}ms</span></td>
+            </tr>
+          `).join("");
+        }
+
+        rawLogs = resLogs || [];
+        renderLogs();
+      } catch (err) {
+        console.error("Fetch error:", err);
+      }
+    }
+
+    function renderLogs() {
+      const q1 = (document.getElementById("log-search").value || "").toLowerCase();
+      const q2 = (document.getElementById("doc-search-input").value || "").toLowerCase();
+      const query = q1 || q2;
+
+      const lBody = document.getElementById("logs-tbody");
+      const filtered = rawLogs.filter(l => 
+        (l.prompt_text || "").toLowerCase().includes(query) ||
+        (l.model || "").toLowerCase().includes(query) ||
+        (l.endpoint || "").toLowerCase().includes(query) ||
+        (l.id || "").toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        lBody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-muted); padding: 2rem;">No logs matching search criteria.</td></tr>`;
+      } else {
+        lBody.innerHTML = filtered.map(l => `
+          <tr>
+            <td><code>${l.id.substring(0, 8)}</code></td>
+            <td style="font-size: 0.8rem; color: var(--text-muted);">${l.endpoint}</td>
+            <td><strong>${l.model}</strong></td>
+            <td style="max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-muted); font-size: 0.82rem;">
+              ${escapeHtml(l.prompt_text || "(empty prompt)")}
+            </td>
+            <td>${l.total_tokens} <span style="font-size: 0.72rem; color: var(--text-dim);">(${l.prompt_tokens}p / ${l.completion_tokens}c)</span></td>
+            <td><span style="color: var(--accent-blue-text); font-weight: 600;">${l.latency_ms} ms</span></td>
+            <td><span style="font-weight: 600;">$${l.cost_usd.toFixed(6)}</span></td>
+            <td><span class="trend-badge" style="background: rgba(0,0,0,0.05); color: var(--text-main);">${l.status_code}</span></td>
+          </tr>
+        `).join("");
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function scrollToSection(id) {
+      document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function sendSingleCall() {
+      const testModels = ["gpt-4o", "claude-3-5-sonnet", "gemini-1-5-flash", "llama-3-70b"];
+      const m = testModels[Math.floor(Math.random() * testModels.length)];
+      await fetch(`/mock/${m}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: m,
+          messages: [{ role: "user", content: "New LLM prompt call from dashboard UI button." }]
+        })
+      });
+      await fetchData();
+    }
+
+    async function triggerBatchSim() {
+      const testModels = ["gpt-4o", "claude-3-5-sonnet", "gemini-1-5-flash", "llama-3-70b", "gpt-3.5-turbo"];
+      for (let i = 0; i < 10; i++) {
+        const m = testModels[i % testModels.length];
+        await fetch(`/mock/${m}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            model: m,
+            messages: [{ role: "user", content: `Simulated workflow test ${i + 1}` }]
+          })
+        });
+      }
+      await fetchData();
+    }
+
+    fetchData();
+    setInterval(fetchData, 2500);
+  </script>
+</body>
+</html>
