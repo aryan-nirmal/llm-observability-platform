@@ -1,0 +1,13 @@
+=== llm-observability-platform Benchmark (benchmarks/2026-12-15-before-run1.txt) ===
+Date: 2026-12-15
+Mode: before (LLM_BLOCKING_MODE=1)
+Machine: Apple M3, 8 GB RAM, macOS 26.4.1
+Python: 3.11.14 | Server: uvicorn app:app --host 127.0.0.1 --port 8010 (1 worker)
+Endpoint: POST /mock/{model_name} (5-model rotation) | Workload: 60s steady state, concurrency=10
+Command: .venv/bin/python load_generator.py --duration 60 --concurrency 10 --seed 101 --api-url http://127.0.0.1:8010
+
+Starting LLM Steady-State Benchmark: duration=60s, concurrency=10, target=http://127.0.0.1:8010...
+Benchmark Complete: 180/180 succeeded (errors=0, 0.00%) in 63.26s
+Throughput: 2.85 req/s
+Client Latency (ms): avg=3442.41 | p50=3343.54 | p95=4792.42 | p99=4982.02
+Server Analytics Summary: {'total_requests': 180, 'total_spend_usd': 0.029828, 'total_tokens': 7996, 'avg_latency_ms': 2605.58, 'p50_latency_ms': 2566.41, 'p95_latency_ms': 3810.26}

@@ -1,10 +1,14 @@
 import json
+import os
 import time
+from starlette.background import BackgroundTasks
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
 from pricing import estimate_tokens, calculate_cost
 from db import log_request
+
+BLOCKING_MODE = os.getenv("LLM_BLOCKING_MODE", "0") == "1"
 
 class LLMObservabilityMiddleware(BaseHTTPMiddleware):
     """FastAPI Middleware that intercepts LLM requests, measures latency, 
@@ -81,8 +85,7 @@ class LLMObservabilityMiddleware(BaseHTTPMiddleware):
 
         cost_usd = calculate_cost(model, prompt_tokens, completion_tokens)
 
-        # Log request to DB
-        log_request(
+        log_kwargs = dict(
             endpoint=request.url.path,
             model=model,
             prompt_text=prompt_text,
@@ -91,8 +94,17 @@ class LLMObservabilityMiddleware(BaseHTTPMiddleware):
             completion_tokens=completion_tokens,
             latency_ms=latency_ms,
             cost_usd=cost_usd,
-            status_code=response.status_code
+            status_code=response.status_code,
         )
+
+        if BLOCKING_MODE:
+            log_request(**log_kwargs)
+        else:
+            tasks = BackgroundTasks()
+            if response.background is not None:
+                tasks.add_task(response.background)
+            tasks.add_task(log_request, **log_kwargs)
+            response.background = tasks
 
         return response
 

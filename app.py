@@ -1,3 +1,4 @@
+import asyncio
 import os
 import time
 import random
@@ -27,6 +28,8 @@ class ChatCompletionRequest(BaseModel):
     messages: list[ChatMessage]
     temperature: float = 0.7
 
+BLOCKING_MODE = os.getenv("LLM_BLOCKING_MODE", "0") == "1"
+
 # --- Mock Upstream LLM Endpoints ---
 MOCK_RESPONSES = [
     "Here is a summary of the requested dataset based on your parameters.",
@@ -43,7 +46,10 @@ async def mock_llm_endpoint(model_name: str, req: ChatCompletionRequest):
     delay = random.uniform(0.05, 0.45)
     if "70b" in model_name or "claude" in model_name:
         delay += random.uniform(0.1, 0.3)
-    time.sleep(delay)
+    if BLOCKING_MODE:
+        time.sleep(delay)
+    else:
+        await asyncio.sleep(delay)
 
     response_content = random.choice(MOCK_RESPONSES)
     prompt_tokens = sum(len(m.content) // 4 for m in req.messages)

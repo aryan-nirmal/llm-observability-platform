@@ -3,15 +3,25 @@ import os
 import time
 import math
 import uuid
-from sqlalchemy import create_engine, Column, String, Integer, Float, Text
+from sqlalchemy import create_engine, event, Column, String, Integer, Float, Text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./llm_observability.db")
+BLOCKING_MODE = os.getenv("LLM_BLOCKING_MODE", "0") == "1"
 
 engine = create_engine(
     DATABASE_URL, 
     connect_args={"check_same_thread": False} if "sqlite" in DATABASE_URL else {}
 )
+
+if "sqlite" in DATABASE_URL and not BLOCKING_MODE:
+    @event.listens_for(engine, "connect")
+    def _set_sqlite_pragmas(dbapi_conn, _conn_record):
+        cursor = dbapi_conn.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA synchronous=NORMAL")
+        cursor.execute("PRAGMA busy_timeout=5000")
+        cursor.close()
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
@@ -59,9 +69,10 @@ def log_request(
     status_code: int = 200
 ) -> str:
     session = SessionLocal()
+    log_id = str(uuid.uuid4())
     try:
         log_entry = LLMRequestLog(
-            id=str(uuid.uuid4()),
+            id=log_id,
             endpoint=endpoint,
             model=model,
             prompt_text=prompt_text,
@@ -76,8 +87,7 @@ def log_request(
         )
         session.add(log_entry)
         session.commit()
-        session.refresh(log_entry)
-        return log_entry.id
+        return log_id
     finally:
         session.close()
 
